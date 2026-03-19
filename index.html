@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>塑形计划 PRO</title>
+<style>
+:root { --bg:#000; --card:#1c1c1e; --green:#32d74b; --blue:#0a84ff; --text:#fff; }
+body { font-family:-apple-system; background:var(--bg); color:var(--text); padding:20px; margin:0; }
+.card { background:var(--card); border-radius:12px; padding:15px; margin-bottom:15px; }
+h2 { color:var(--blue); font-size:1rem; }
+.item { display:flex; padding:10px 0; border-bottom:0.5px solid #333; }
+.item:last-child{border:none;}
+.check { width:20px;height:20px;border:2px solid #555;border-radius:50%;margin-right:10px;}
+.done .check{background:var(--green);}
+.progress{height:6px;background:#333;border-radius:3px;margin:10px 0;}
+#fill{height:100%;background:var(--green);width:0;}
+.stat{text-align:center;color:#aaa;font-size:0.8rem;margin-bottom:10px;}
+.btn{padding:8px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);background:none;margin:5px;}
+.active{background:var(--blue);color:#fff;}
+</style>
+</head>
+<body>
+
+<h1 style="text-align:center;">塑形计划 PRO</h1>
+<div class="stat" id="stat"></div>
+<div class="progress"><div id="fill"></div></div>
+
+<div style="text-align:center;">
+<button class="btn active" onclick="switchPlan('A')" id="btnA">A 下肢</button>
+<button class="btn" onclick="switchPlan('B')" id="btnB">B 上肢</button>
+</div>
+
+<div class="card"><h2>激活</h2><div id="w"></div></div>
+<div class="card"><h2>力量</h2><div id="s"></div></div>
+<div class="card"><h2>燃脂</h2><div id="h"></div></div>
+
+<script>
+let plan='A';
+
+const W=[{n:"真空腹"},{n:"死虫式"},{n:"臀桥"}];
+const A=[{n:"分腿蹲"},{n:"硬拉"},{n:"举腿"}];
+const B=[{n:"俯卧撑"},{n:"划船"},{n:"侧支撑"}];
+const H=[{n:"登山者"},{n:"开合跳"},{n:"高抬腿"}];
+
+function today(){let d=new Date();return d.toISOString().slice(0,10);}
+
+// 渲染
+function draw(id,data){
+document.getElementById(id).innerHTML=data.map(i=>{
+let key=today()+"_"+i.n;
+let done=localStorage.getItem(key)=='1';
+return `<div class="item ${done?'done':''}" onclick="toggle('${i.n}')">
+<div class="check"></div>${i.n}
+</div>`;
+}).join('');
+}
+
+function render(){
+draw('w',W);
+draw('s',plan==='A'?A:B);
+draw('h',H);
+
+let total=W.length+(plan==='A'?A.length:B.length)+H.length;
+let done=Object.keys(localStorage).filter(k=>k.startsWith(today()) && localStorage[k]=='1').length;
+
+document.getElementById('fill').style.width=(done/total*100)+'%';
+
+// 完成一次记录
+if(done===total && !localStorage.getItem("done_"+today())){
+localStorage.setItem("done_"+today(),"1");
+alert("今日完成 ✅");
+}
+
+updateStat();
+}
+
+function toggle(n){
+let key=today()+"_"+n;
+localStorage.getItem(key)?localStorage.removeItem(key):localStorage.setItem(key,"1");
+render();
+}
+
+// 7天统计
+function updateStat(){
+let count=0;
+for(let i=0;i<7;i++){
+let d=new Date(); d.setDate(d.getDate()-i);
+let key="done_"+d.toISOString().slice(0,10);
+if(localStorage.getItem(key)) count++;
+}
+document.getElementById("stat").innerText="近7天完成："+count+"/7";
+}
+
+// 切换
+function switchPlan(p){
+plan=p;
+btnA.className=p==='A'?'btn active':'btn';
+btnB.className=p==='B'?'btn active':'btn';
+render();
+}
+
+render();
+</script>
+
+</body>
+</html>
